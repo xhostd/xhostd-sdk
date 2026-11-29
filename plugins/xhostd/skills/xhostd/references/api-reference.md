@@ -1415,9 +1415,27 @@ Return the channel's object-store status and usage.
   "external_enabled": false,
   "virtual_bucket": "my-app-alice-xhostd-com",
   "virtual_endpoint": "https://my-site-alice.s3.xhostd.app",
-  "region": "us-east-1"
+  "region": "us-east-1",
+  "restore": {
+    "snapshot_id": "uuid",
+    "status": "running",
+    "requested_at": "2026-11-26T10:00:00Z",
+    "finished_at": null,
+    "error": null
+  }
 }
 ```
+
+`restore` is the latest restore of the channel's files, or null when none was requested. A restore
+answers at once and runs after the answer, one at a time on the platform. Read `restore` before a
+retry:
+- `snapshot_id` — the checkpoint of the latest request.
+- `status` — `running` until the restore ends, also while it waits for its turn, then `succeeded`
+  or `failed`. Nothing retries a failed restore: start it again to continue.
+- `requested_at` — when the restore was requested; null once it ends.
+- `finished_at` — when the latest restore ended; null while it runs.
+- `error` — why the latest restore failed, as a sentence to relay to the user; null after a
+  success.
 
 **Errors:**
 - `not_found` (404) — app/channel not found or channel blob not provisioned
@@ -1451,7 +1469,10 @@ preserved. Returns the DNS records the user must create at their DNS provider.
     "txt_host": "_xhost.myapp.com",
     "txt_value": "xhost-verify-...",
     "cname_target": "cname.xhostd.app",
-    "a_values": ["198.51.100.7"]
+    "zone_root": true,
+    "dns_provider": "Cloudflare",
+    "record_type": "CNAME",
+    "routing_text": "Your DNS provider is Cloudflare. Add a CNAME record for myapp.com that points at cname.xhostd.app. Cloudflare flattens a CNAME record at the root of a zone, so the record is valid there. With Cloudflare, set the routing record to DNS only until the domain is verified."
   },
   "created_at": "2025-01-16T10:30:00Z",
   "verified_at": null,
@@ -1469,11 +1490,12 @@ preserved. Returns the DNS records the user must create at their DNS provider.
   usually within a minute.
 - `certificate_expires_at` — the certificate's expiry when `certificate_status` is `ready` or
   `expiring`, and `null` otherwise.
-- `dns_records` — Create the TXT record with `txt_value`, plus a routing record: `CNAME` →
-  `cname_target` for a subdomain; for a root domain, an alias record → `cname_target`, or one `A`
-  record for each of `a_values` when the DNS provider has no alias record. `a_values` may be empty
-  if platform IP resolution transiently failed. `dns_records.cname_target` is the platform's generic
-  target. A CNAME to the channel's own hostname also verifies.
+- `dns_records` — Create the TXT record with `txt_value`, plus the one routing record that
+  `routing_text` names: a `CNAME` → `cname_target` for a subdomain, or an alias record →
+  `cname_target` for a root domain. `record_type` is the record's type, `dns_provider` is the
+  user's DNS provider when xhostd recognises it, and `zone_root` says whether the domain is the
+  root of its zone; each is `null` when xhostd could not read the domain's name servers. Relay
+  `routing_text`. A CNAME to the channel's own hostname also verifies.
 
 **Errors:**
 - `bad_request` (400) — `invalid domain: <reason>` (`is_ip_address`, `invalid_idna`, `too_long`,

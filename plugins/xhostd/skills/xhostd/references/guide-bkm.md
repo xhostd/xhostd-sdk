@@ -598,8 +598,10 @@ template keeps no image.
 `part="files"`.** The tool rolls an environment's object storage back to a
 checkpoint and takes the same prod guard as the database restore. Pass the checkpoint id from `list_snapshots`
 whose `aligned_blob` flag is true; a checkpoint with no aligned blob leg
-answers `no_aligned_blob_snapshot` (409). You can also restore from the web
-console.
+answers `no_aligned_blob_snapshot` (409). The restore runs after the call
+answers: read `restore` from `get_stats(view="object_storage")` until its
+`status` is `succeeded` or `failed`, and read it before a retry. You can also
+restore from the web console.
 
 The [recipes index](https://docs.xhostd.com/guides) lists the recipes for all
 of this. Start with the
