@@ -85,6 +85,14 @@ with its own status codes: 200 for its pages, and 404 for a path it lacks.
 Don't redeploy your page's environment while a restore runs: for up to a minute
 after the redeploy, requests to your app's addresses fail.
 
+A file restore also runs after the call answers. The platform runs one file
+restore at a time, so a restore can wait for its turn. Follow it on the
+project's Storage page, or read `restore` from
+`get_stats(view="object_storage")`: its `status` is `running` until the
+restore ends, then `succeeded` or `failed`. A deploy that is queued before the
+restore runs fails it. Nothing retries a failed restore: `restore.error` says
+why, and you start the restore again to continue.
+
 Database and file restores retain their own confirmation and permission rules.
 Review the project, environment, source checkpoint, and impact on current data.
 Copying a restore command is not approval to execute it.

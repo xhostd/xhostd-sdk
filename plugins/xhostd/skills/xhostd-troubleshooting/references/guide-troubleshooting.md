@@ -12,6 +12,7 @@ failed deployment attempt from the revision that is currently serving traffic.
 - The address returns 404 or 502
 - The runtime log is unavailable or its status is unknown
 - The app doesn't see a new variable
+- Outbound traffic
 - Data or files are missing
 - Escalate with useful context
 
@@ -169,6 +170,12 @@ these:
 Deploy each environment that the notice or the flag names. After the deploy,
 the app reads the stored values. To see the values a past deploy ran with, call
 `list_variables` with `environment` and `deploy_id`.
+
+## Outbound traffic
+
+Outbound port 25 is closed for apps and builds. A connection attempt to port 25
+of another server gets no answer and ends with a timeout. To send mail, use your
+mail provider's submission port, 587 or 465, or its HTTP API.
 
 ## Data or files are missing
 
